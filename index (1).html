@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#e8447a">
+<title>onlyus ❤️</title>
+<style>
+:root{--bg:linear-gradient(160deg,#ffe3ec,#f3e4ff 55%,#ffd9de);--card:#fff;--fg:#3b1430;--muted:#86597a;--mine:linear-gradient(135deg,#e11d48,#ec4899 55%,#a675e8);--mineFg:#fff;--line:#f0c4dc;--head:#ffffffb3;--accent:#c81e5b}
+@media (prefers-color-scheme:dark){:root{--bg:linear-gradient(160deg,#2a0e1e,#1f1433 55%,#2c0c14);--card:#3a2038;--fg:#ffeaf4;--muted:#d3a6c4;--line:#5c3554;--head:#00000040;--accent:#ff8fb8;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg) fixed;color:var(--fg);font:16px/1.45 system-ui,sans-serif}
+input,button{font:inherit;border-radius:24px;border:1px solid var(--line);padding:11px 16px;background:var(--card);color:var(--fg);min-width:0}
+button{cursor:pointer}
+button.primary{background:var(--mine);border:0;color:var(--mineFg);font-weight:600}
+button:disabled{opacity:.5}
+.brand{font:700 italic 1.5em Georgia,serif;color:var(--accent);margin:0}
+.tag{margin:0;color:var(--muted);font-size:14px}
+#login,#lock{max-width:340px;margin:auto;padding:12vh 16px 0;display:flex;flex-direction:column;gap:14px;text-align:center}
+#login .brand,#lock .brand{font-size:44px}
+.heart{font-size:64px;line-height:1;animation:beat 1.4s ease-in-out infinite}
+@keyframes beat{15%{transform:scale(1.15)}30%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.heart{animation:none}}
+#error,#lockError{margin:0;color:var(--accent)}
+#chat{display:flex;flex-direction:column;height:100%;height:100dvh;max-width:640px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:var(--head);border-bottom:1px solid var(--line)}
+#list{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+#list:empty::after{content:"Pehla message bhejo 💌";margin:auto;color:var(--muted)}
+.msg{max-width:80%;align-self:flex-start;background:var(--card);padding:8px 12px;border-radius:20px 20px 20px 4px;overflow-wrap:anywhere;white-space:pre-wrap;box-shadow:0 2px 6px #b0306022}
+.msg.mine{align-self:flex-end;background:var(--mine);color:var(--mineFg);border-radius:20px 20px 4px 20px}
+.msg img{display:block;max-width:100%;max-height:320px;border-radius:12px;cursor:pointer}
+.msg small{display:block;text-align:right;font-size:11px;opacity:.75;margin-top:2px}
+form#send{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+#text{flex:1}
+#status{margin:0;padding:0 16px;color:var(--muted);font-size:14px}
+.msg small button{border:0;background:none;color:inherit;padding:4px 8px;font-size:14px}
+.quote{display:block;width:100%;text-align:left;border:0;border-left:3px solid currentColor;border-radius:6px;background:#8883;color:inherit;font-size:13px;padding:4px 8px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar{display:flex;align-items:center;gap:8px;padding:6px 16px;background:var(--head);border-top:1px solid var(--line);font-size:14px}
+#barText{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#viewer{position:fixed;inset:0;background:#000e;display:flex;align-items:center;justify-content:center}
+#viewer img{max-width:96%;max-height:96%}
+</style>
+</head>
+<body>
+<form id="login">
+  <div class="heart">💖</div>
+  <h1 class="brand">onlyus</h1>
+  <p class="tag">sirf hm dono❤️</p>
+  <input id="userid" placeholder="ID" autocomplete="username" autocapitalize="none" required>
+  <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+  <button class="primary">Login ❤️</button>
+  <p id="error" role="alert"></p>
+</form>
+
+<form id="lock" hidden>
+  <div class="heart">🔐</div>
+  <h1 class="brand">onlyus</h1>
+  <p class="tag">Apna secret code daalo (dono ka same)</p>
+  <input id="code" type="password" placeholder="Secret code" autocomplete="off" minlength="10" required>
+  <button class="primary" id="unlock">Unlock ❤️</button>
+  <p id="lockError" role="alert"></p>
+</form>
+
+<main id="chat" hidden>
+  <header><div><h1 class="brand">onlyus</h1><p class="tag">sirf hm dono❤️</p></div><button id="logout" type="button">Logout</button></header>
+  <div id="list"></div>
+  <p id="status" role="status"></p>
+  <div id="bar" hidden><span id="barText"></span><button type="button" id="cancel" aria-label="Cancel">✕</button></div>
+  <form id="send">
+    <button type="button" id="pick" aria-label="Send photo">📷</button>
+    <input id="file" type="file" accept="image/*" hidden>
+    <input id="text" placeholder="Message" autocomplete="off" maxlength="4000">
+    <button class="primary">Send</button>
+  </form>
+</main>
+
+<div id="viewer" hidden><img alt="Photo, full size"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, collection, addDoc, doc, updateDoc, query, orderBy, limitToLast, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDRzCARMVvgxfbFpUzKcKKdJTg-xf0Q_X0",
+  authDomain: "onlyus-edd1b.firebaseapp.com",
+  projectId: "onlyus-edd1b",
+  appId: "1:50107489867:web:5a4c5cd397962eec9bf7ce"
+};
+
+// Login ID -> account in Firebase
+const ACCOUNTS = { "ayush": "ayush@onlyus-edd1b.firebaseapp.com", "ayush ki bibi": "bibi@onlyus-edd1b.firebaseapp.com" };
+
+const $ = id => document.getElementById(id);
+
+// End-to-end encryption: the key is made from the secret code on this phone and is never uploaded.
+const toB64 = bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); };
+const fromB64 = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
+async function makeKey(code) {
+  const enc = new TextEncoder();
+  const base = await crypto.subtle.importKey("raw", enc.encode(code.normalize()), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", iterations: 600000, salt: enc.encode("onlyus:" + firebaseConfig.projectId) },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function lock(data) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const body = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(data)));
+  return toB64(iv) + "." + toB64(new Uint8Array(body));
+}
+async function open(m) {
+  if (typeof m.enc !== "string") return m; // old message, sent before encryption
+  try {
+    const [iv, body] = m.enc.split(".").map(fromB64);
+    const data = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, body)));
+    return { uid: m.uid, at: m.at, edited: m.edited, enc: m.enc, text: data.text, photo: data.photo, replyTo: data.replyTo };
+  } catch {
+    return { uid: m.uid, at: m.at, locked: true, text: "🔒 Ye message is code se nahi khula" };
+  }
+}
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const messages = collection(getFirestore(app), "messages");
+let replyTo = null, editing = null; // editing = { id, replyTo }
+let key = null, wrongCode = false, round = 0;
+let latest = new Map(); // id -> message, so quotes show edited text
+let stop = null;
+
+$("login").onsubmit = async e => {
+  e.preventDefault();
+  $("error").textContent = "";
+  const email = ACCOUNTS[$("userid").value.trim().replace(/\s+/g, " ").toLowerCase()];
+  if (!email) { $("error").textContent = "Ye ID galat hai"; return; }
+  try { await signInWithEmailAndPassword(auth, email, $("password").value); }
+  catch (err) { $("error").textContent = "Login nahi hua, password check karo (" + err.code + ")"; }
+};
+$("logout").onclick = () => signOut(auth);
+
+function show(screen) { for (const id of ["login", "lock", "chat"]) $(id).hidden = id !== screen; }
+
+onAuthStateChanged(auth, user => {
+  if (stop) { stop(); stop = null; }
+  round++;
+  key = null;
+  wrongCode = false;
+  $("list").replaceChildren();
+  latest = new Map();
+  $("status").textContent = $("lockError").textContent = "";
+  $("password").value = $("code").value = $("text").value = "";
+  reset();
+  show(user ? "lock" : "login");
+});
+
+$("lock").onsubmit = async e => {
+  e.preventDefault();
+  const user = auth.currentUser;
+  $("unlock").disabled = true;
+  $("lockError").textContent = "Khul raha hai…";
+  try {
+    const made = await makeKey($("code").value);
+    if (auth.currentUser !== user) return;
+    key = made;
+    $("code").value = $("lockError").textContent = "";
+    show("chat");
+    listen(user.uid);
+  } catch {
+    $("lockError").textContent = "Is browser me encryption nahi chal raha. Chrome me kholo.";
+  } finally {
+    $("unlock").disabled = false;
+  }
+};
+
+function listen(me) {
+  if (stop) stop();
+  stop = onSnapshot(query(messages, orderBy("at"), limitToLast(100)), async snap => {
+    const mine = ++round;
+    const items = await Promise.all(snap.docs.map(async d => [d.id, await open(d.data({ serverTimestamps: "estimate" }))]));
+    if (mine !== round) return; // a newer update arrived, or logged out
+    const secret = items.filter(([, m]) => m.enc || m.locked);
+    wrongCode = secret.length > 0 && secret.every(([, m]) => m.locked);
+    $("status").textContent = wrongCode ? "Secret code galat lag raha hai. Page reload karke sahi code daalo." : "";
+    const list = $("list");
+    const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 120;
+    latest = new Map(items);
+    list.replaceChildren(...items.map(([id, m]) => bubble(m, me, id)));
+    if (atBottom) list.scrollTop = list.scrollHeight;
+  }, err => $("status").textContent = "Could not load messages (" + err.code + "). Check the database rules.");
+}
+
+const snippet = m => m.text ? String(m.text).slice(0, 80) : "📷 Photo";
+
+function reset() {
+  if (editing) $("text").value = "";
+  replyTo = editing = null;
+  $("bar").hidden = true;
+  $("pick").disabled = false;
+}
+function showBar(label) { $("barText").textContent = label; $("bar").hidden = false; $("text").focus(); }
+function startReply(id, m) {
+  reset();
+  replyTo = { id, text: snippet(m) };
+  showBar("↩ Reply: " + replyTo.text);
+}
+function startEdit(id, m) {
+  reset();
+  editing = { id, replyTo: m.replyTo };
+  $("text").value = m.text;
+  $("pick").disabled = true;
+  showBar("✏️ Editing message");
+}
+$("cancel").onclick = reset;
+
+function action(label, name, run) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = label;
+  b.setAttribute("aria-label", name);
+  b.onclick = run;
+  return b;
+}
+
+function bubble(m, me, id) {
+  const div = document.createElement("div");
+  div.className = "msg" + (m.uid === me ? " mine" : "");
+  div.dataset.id = id;
+  if (m.replyTo) {
+    const q = action("↩ " + (latest.has(m.replyTo.id) ? snippet(latest.get(m.replyTo.id)) : String(m.replyTo.text)), "Go to replied message", () =>
+      [...$("list").children].find(x => x.dataset.id === m.replyTo.id)?.scrollIntoView({ behavior: "smooth", block: "center" }));
+    q.className = "quote";
+    div.append(q);
+  }
+  if (typeof m.photo === "string" && m.photo.startsWith("data:image/jpeg;")) {
+    const img = new Image();
+    img.alt = "Shared photo";
+    img.onload = () => { const l = $("list"); if (l.scrollHeight - l.scrollTop - l.clientHeight < 450) l.scrollTop = l.scrollHeight; };
+    img.onclick = () => { $("viewer").firstElementChild.src = img.src; $("viewer").hidden = false; };
+    img.src = m.photo;
+    div.append(img);
+  }
+  if (m.text) div.append(String(m.text));
+  const time = document.createElement("small");
+  time.textContent = m.at ? m.at.toDate().toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  if (m.edited) time.textContent += " · edited";
+  if (!m.locked) time.append(action("↩", "Reply", () => startReply(id, m)));
+  if (m.uid === me && m.text && m.enc) time.append(action("✏️", "Edit", () => startEdit(id, m)));
+  div.append(time);
+  return div;
+}
+$("viewer").onclick = () => $("viewer").hidden = true;
+
+async function send(data) {
+  if (wrongCode) throw new Error("wrong code");
+  $("list").scrollTop = $("list").scrollHeight;
+  const enc = await lock(data);
+  return addDoc(messages, { uid: auth.currentUser.uid, at: serverTimestamp(), enc })
+    .catch(err => { $("status").textContent = "Not sent (" + err.code + ")"; throw err; });
+}
+
+$("send").onsubmit = async e => {
+  e.preventDefault();
+  const text = $("text").value.trim();
+  if (!text || wrongCode) return;
+  $("status").textContent = "";
+  if (editing) {
+    const { id, replyTo: quoted } = editing;
+    reset();
+    try { await updateDoc(doc(messages, id), { enc: await lock({ text, replyTo: quoted }), edited: true }); }
+    catch (err) { $("status").textContent = "Not edited (" + err.code + ")"; }
+    return;
+  }
+  const extra = replyTo ? { replyTo } : {};
+  $("text").value = "";
+  reset();
+  send({ text, ...extra }).catch(() => { if (!$("text").value) $("text").value = text; });
+};
+
+// Photos are shrunk in the browser so they fit in the free database.
+async function shrink(file) {
+  const img = new Image();
+  img.src = URL.createObjectURL(file);
+  try { await img.decode(); } finally { URL.revokeObjectURL(img.src); }
+  for (let side = 1280; side > 200; side *= 0.75) {
+    const scale = Math.min(1, side / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * scale);
+    c.height = Math.round(img.height * scale);
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const url = c.toDataURL("image/jpeg", 0.75);
+    if (url.length < 300000) return url;
+  }
+  throw new Error("too big");
+}
+
+$("pick").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const file = $("file").files[0];
+  $("file").value = "";
+  if (!file) return;
+  $("pick").disabled = true;
+  $("status").textContent = "Sending photo…";
+  const extra = replyTo ? { replyTo } : {};
+  try { await send({ photo: await shrink(file), ...extra }); $("status").textContent = ""; reset(); }
+  catch { $("status").textContent = "Could not send that photo. Try another one."; }
+  $("pick").disabled = false;
+};
+</script>
+</body>
+</html>
